@@ -5,7 +5,7 @@ sklearn) para poder comprobar, ANTES de predecir, que el artefacto corresponde
 con el codigo que lo va a usar.
 """
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -51,7 +51,7 @@ def guardar_artefacto(
     joblib.dump(modelo, carpeta / NOMBRE_MODELO)
     manifiesto = Manifiesto(
         version_modelo=version,
-        fecha_entrenamiento=datetime.now(timezone.utc),
+        fecha_entrenamiento=datetime.now(UTC),
         variables=VARIABLES,
         metricas=metricas,
         version_sklearn=sklearn.__version__,

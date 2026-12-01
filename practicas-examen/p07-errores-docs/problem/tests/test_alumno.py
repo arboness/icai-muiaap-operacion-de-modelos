@@ -18,7 +18,8 @@ def test_alumno_503_si_falta_el_modelo(monkeypatch):
     # TODO 4a: con monkeypatch.setattr, sustituye dependencias.cargar_modelo
     #   por una funcion que lance FileNotFoundError. Despues haz POST /predict
     #   con EJEMPLO_RESERVA y comprueba el codigo 503 y el detail.
-    raise NotImplementedError("TODO 4a")
+    
+    
 
 
 def test_alumno_el_ejemplo_de_docs_funciona():

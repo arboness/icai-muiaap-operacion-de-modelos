@@ -9,13 +9,14 @@ con el codigo que lo va a usar.
       manifest.json
 """
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timezone, UTC
+import os
 from pathlib import Path
 from typing import Any
 
 import joblib
 import sklearn
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from reservas.config import RUTA_ARTEFACTO, VERSION_MODELO
 from reservas.data.features import VARIABLES
@@ -31,12 +32,23 @@ class ArtefactoIncompatible(ValueError):
 class Manifiesto(BaseModel):
     """Contenido de manifest.json."""
 
-    # TODO 1: los 5 campos del manifiesto (ver tabla del enunciado) con su tipo:
-    #   version_modelo, fecha_entrenamiento (datetime), variables (lista de str),
-    #   metricas (diccionario de str a float) y version_sklearn.
-    #   Pydantic convertira la fecha ISO del JSON en datetime al leerlo.
-    #   Comprobacion: tests/test_artefacto.py::test_manifiesto_*
-    pass
+    model_config = ConfigDict(extra="forbid")
+
+    version_modelo: str = Field(
+        description="Version del modelo guardado (p. ej. '1.0.0'); identifica el artefacto."
+    )
+    fecha_entrenamiento: datetime = Field(
+        description="Momento del entrenamiento en UTC; en el JSON se guarda como texto ISO 8601."
+    )
+    variables: list[str] = Field(
+        description="Nombres de las variables de entrada, en el mismo orden que espera el modelo."
+    )
+    metricas: dict[str, float] = Field(
+        description="Metricas de evaluacion del modelo, nombre -> valor (p. ej. {'mae': 0.12})."
+    )
+    version_sklearn: str = Field(
+        description="Version de scikit-learn con la que se entreno; el modelo debe cargarse con la misma."
+    )
 
 
 @dataclass(frozen=True)
@@ -57,9 +69,15 @@ def guardar_artefacto(
     #   Construye un Manifiesto y escribelo con model_dump_json(indent=2):
     #   asi el fichero siempre cumple el contrato.
     #   Comprobacion: tests/test_artefacto.py::test_guardar_* y test_contenido_del_manifiesto
-    raise NotImplementedError("TODO 2: guardar_artefacto")
+    
+    carpeta.mkdir(parents=True, exist_ok=True)
+    joblib.dump(modelo, carpeta / NOMBRE_MODELO)
+    
+    manifiesto = Manifiesto(version_modelo = version, fecha_entrenamiento=datetime.now(UTC),metricas=metricas, variables=VARIABLES, version_sklearn=sklearn.__version__)
+    (carpeta / NOMBRE_MANIFIESTO).write_text(manifiesto.model_dump_json(indent=4, ensure_ascii=False), encoding='utf-8')
 
-
+    return carpeta
+    
 def leer_manifiesto(carpeta: Path = RUTA_ARTEFACTO) -> Manifiesto:
     """Lee y valida manifest.json."""
     # TODO 3: si el fichero no existe, FileNotFoundError con un mensaje que diga
@@ -67,7 +85,15 @@ def leer_manifiesto(carpeta: Path = RUTA_ARTEFACTO) -> Manifiesto:
     #   Manifiesto.model_validate_json (un manifiesto incompleto debe fallar
     #   con ValidationError, no mas tarde con un KeyError).
     #   Comprobacion: tests/test_artefacto.py::test_leer_manifiesto_*
-    raise NotImplementedError("TODO 3: leer_manifiesto")
+    ruta = carpeta / NOMBRE_MANIFIESTO
+    if not ruta.exists():
+        raise FileNotFoundError("El artefacto no existe. Para generarlo, ejecute uv run entrenar desde la ríz del proyecto")
+
+    manifiesto_json = (ruta).read_text(encoding='utf-8')
+    
+    manifiesto = Manifiesto.model_validate_json(manifiesto_json)
+    
+    return manifiesto
 
 
 def cargar_artefacto(carpeta: Path = RUTA_ARTEFACTO) -> Artefacto:
@@ -79,4 +105,19 @@ def cargar_artefacto(carpeta: Path = RUTA_ARTEFACTO) -> Artefacto:
     #   3) si falta model.joblib, FileNotFoundError ("uv run entrenar");
     #   4) devuelve Artefacto(modelo=..., manifiesto=...).
     #   Comprobacion: tests/test_artefacto.py::test_ida_y_vuelta_* y test_cargar_*
-    raise NotImplementedError("TODO 4: cargar_artefacto")
+    manifiesto = leer_manifiesto(carpeta)
+    var_dif = []
+    for i, variable in enumerate(VARIABLES):
+        if manifiesto.variables[i] != variable:
+            var_dif.append(manifiesto.variables[i])
+    if len(var_dif) > 0:
+        raise ArtefactoIncompatible(f"""Error al verificar las variables. 
+                                    Las siguientes variables no se encuentran en la posición adecuada:
+                                    {var_dif}.
+                                    """)
+    if not (carpeta / NOMBRE_MODELO).exists():
+        raise FileNotFoundError("El artefacto no existe. Para generarlo, ejecute uv run entrenar desde la ríz del proyecto")
+    
+    modelo = joblib.load(carpeta / NOMBRE_MODELO)
+    
+    return Artefacto(modelo, manifiesto)

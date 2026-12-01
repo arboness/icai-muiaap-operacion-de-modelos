@@ -5,9 +5,12 @@ from app.dependencies import ArtefactoDep
 from reservas.inference import predecir
 from reservas.schemas import PrediccionSalida, ReservaEntrada
 
-router = APIRouter(tags=["prediccion"])
+router = APIRouter(prefix="/predict", tags=["prediccion"])
 
 
+@router.post("", response_model=PrediccionSalida)
+def predict(entrada: ReservaEntrada, artefact: ArtefactoDep)->PrediccionSalida: # type: ignore
+    return predecir(entrada, artefact)
 # TODO 4: ruta POST /predict.
 #   - Entrada: el cuerpo JSON se valida con ReservaEntrada (basta con declarar
 #     un parametro de ese tipo).

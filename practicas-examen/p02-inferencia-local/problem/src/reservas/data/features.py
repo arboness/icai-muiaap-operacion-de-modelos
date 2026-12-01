@@ -21,8 +21,15 @@ def validar_campos(datos: dict) -> None:
     #   de `datos` no estan en VARIABLES. Si hay alguna, lanza ValueError con un
     #   mensaje que incluya sus nombres (el usuario tiene que saber que corregir).
     #   Comprobacion: tests/test_features.py::test_validar_campos_*
-    raise NotImplementedError("TODO: validar_campos")
-
+    faltantes = []
+    dif =  set(datos) - set(VARIABLES)
+    if dif:  
+        raise ValueError(f"Error en la validación de los campos. Variables sobrantes: {', '.join(dif)}.")
+    for variable in VARIABLES:
+        if datos.get(variable) is None:
+            faltantes.append(variable)
+    if len(faltantes) > 0:
+        raise ValueError(f"Error en la validación de los campos. Variables faltantes: {', '.join(faltantes)}")
 
 def preparar_fila(datos: dict) -> pd.DataFrame:
     """Devuelve un DataFrame de una fila con las columnas en el orden de VARIABLES."""
@@ -30,4 +37,8 @@ def preparar_fila(datos: dict) -> pd.DataFrame:
     #   columns=VARIABLES. El modelo se entreno con ese orden: un diccionario
     #   puede llegar desordenado y no debe importar.
     #   Comprobacion: tests/test_features.py::test_preparar_fila_*
-    raise NotImplementedError("TODO: preparar_fila")
+    validar_campos(datos)
+    return pd.DataFrame(
+        [datos],
+        columns=VARIABLES,
+    )

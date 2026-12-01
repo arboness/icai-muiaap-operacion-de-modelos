@@ -6,6 +6,8 @@ dist/
 wheels/
 *.egg-info
 
+.env
+
 # Entorno virtual (se recrea con uv sync)
 .venv
 

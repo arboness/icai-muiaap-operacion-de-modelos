@@ -1,5 +1,5 @@
 """Inferencia: de un diccionario de datos a una prediccion (TU)."""
-from reservas.data.features import preparar_fila
+from reservas.data.features import preparar_fila, validar_campos
 from reservas.model.cargador import cargar_modelo
 
 UMBRAL_MEDIO = 0.3
@@ -11,7 +11,13 @@ def clasificar_riesgo(probabilidad: float) -> str:
     # TODO: usa las constantes UMBRAL_MEDIO y UMBRAL_ALTO (no escribas los
     #   numeros a mano). Fijate en los limites: 0.3 ya es "medio".
     #   Comprobacion: tests/test_inference.py::test_clasificar_riesgo
-    raise NotImplementedError("TODO: clasificar_riesgo")
+    if probabilidad < UMBRAL_MEDIO:
+        return "bajo"
+    
+    if probabilidad < UMBRAL_ALTO:
+        return "medio"
+    
+    return "alto"
 
 
 def predecir(datos: dict) -> dict:
@@ -20,4 +26,13 @@ def predecir(datos: dict) -> dict:
     #   clase 1 (cancelada) con predict_proba(fila)[0][1]. Conviertela a float
     #   de Python, redondea a 4 decimales y anade el riesgo.
     #   Comprobacion: tests/test_inference.py::test_predecir_*
-    raise NotImplementedError("TODO: predecir")
+    
+    df = preparar_fila(datos)
+    modelo = cargar_modelo()
+    probabilidad = round(modelo.predict_proba(df)[0][1], 4)
+    
+    return {
+        "probabilidad_cancelacion": probabilidad,
+        "riesgo": clasificar_riesgo(probabilidad)
+    }
+    

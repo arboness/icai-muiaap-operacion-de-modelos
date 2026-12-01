@@ -39,15 +39,16 @@ class Respuesta:
 
 def traducir_errores(error: ValidationError) -> list[str]:
     """Convierte los errores de Pydantic en frases con la etiqueta del formulario."""
-    # TODO 1: recorre error.errors() y devuelve una frase por error con el
-    #   formato "<etiqueta>: <mensaje>".
-    #   - La etiqueta sale de ETIQUETAS usando el primer elemento de
-    #     detalle["loc"]. Los errores del model_validator tienen loc == ():
-    #     para ellos usa "Reserva".
-    #   - Pydantic antepone "Value error, " a los ValueError de tus
-    #     validadores: quitalo (investiga str.removeprefix).
-    #   Comprobacion: tests/test_gateway.py::test_traducir_*
-    raise NotImplementedError("TODO 1: traducir_errores")
+    errores = []
+    for detalle in error.errors():
+        loc = detalle["loc"]
+        if loc:
+            etiqueta = ETIQUETAS.get(loc[0], str(loc[0]))
+        else:
+            etiqueta = "Reserva"
+        mensaje = detalle["msg"].removeprefix("Value error, ")
+        errores.append(f"{etiqueta}: {mensaje}")
+    return errores
 
 
 def consultar_modelo(valores: dict) -> Respuesta:
@@ -61,4 +62,18 @@ def consultar_modelo(valores: dict) -> Respuesta:
     #      usuario el texto de la excepcion: puede contener rutas internas;
     #   3) si todo va bien, Respuesta(ok=True, prediccion=...).
     #   Comprobacion: tests/test_gateway.py::test_consulta_* y test_modelo_no_disponible_*
-    raise NotImplementedError("TODO 2: consultar_modelo")
+    try:
+        reserva_entrada=ReservaEntrada(**valores)
+       
+    except ValidationError as e:
+        return Respuesta(
+            ok=False,
+            errores=traducir_errores(e),
+        )
+    
+    try:
+        prediccion = predecir(reserva_entrada)
+    except (FileNotFoundError, ArtefactoIncompatible, ValidationError) as e:
+        return Respuesta(ok=False, errores=[MENSAJE_MODELO_NO_DISPONIBLE])
+
+    return Respuesta(ok=True, prediccion=prediccion)

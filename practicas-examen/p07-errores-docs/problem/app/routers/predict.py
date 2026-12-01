@@ -14,7 +14,13 @@ router = APIRouter(tags=["prediccion"])
 #     (el 422 lo documenta FastAPI solo);
 #   - amplia el docstring con una linea por codigo de respuesta: 200, 422 y 503.
 #   Comprobacion: tests/test_documentacion.py::test_predict_*
-@router.post("/predict")
+@router.post("/predict", summary="Predecir riesgo de cancelacion", 
+             responses={503: {"description": "Modelo no disponible"}})
 def predict(entrada: ReservaEntrada, artefacto: ArtefactoDep) -> PrediccionSalida:
-    """Calcula la probabilidad de cancelacion y el nivel de riesgo de una reserva."""
+    """Calcula la probabilidad de cancelacion y el nivel de riesgo de una reserva.
+    Respuestas:
+        503: Modelo no disponible, 
+        200: ok, 
+        422: Error de validación
+    """
     return predecir(entrada, artefacto)

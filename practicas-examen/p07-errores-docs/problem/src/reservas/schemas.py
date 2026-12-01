@@ -6,7 +6,17 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 MAX_HUESPEDES = 6
 
 # Ejemplo para /docs (HECHO). Se usa en el TODO 3.
-EJEMPLO_RESERVA = {
+EJEMPLO_RESERVA =[ {
+    "antelacion_dias": 31,
+    "noches": 3,
+    "adultos": 2,
+    "ninos": 0,
+    "precio_noche": 120.0,
+    "canal": "web",
+    "cancelaciones_previas": 0,
+    "peticiones_especiales": 1,
+},
+{
     "antelacion_dias": 30,
     "noches": 3,
     "adultos": 2,
@@ -15,7 +25,7 @@ EJEMPLO_RESERVA = {
     "canal": "web",
     "cancelaciones_previas": 0,
     "peticiones_especiales": 1,
-}
+}]
 
 
 class ReservaEntrada(BaseModel):
@@ -25,7 +35,7 @@ class ReservaEntrada(BaseModel):
     #   muestre al pulsar "Try it out". Investiga el parametro
     #   json_schema_extra de ConfigDict y la clave "examples" (una lista).
     #   Comprobacion: tests/test_documentacion.py::test_reserva_entrada_tiene_un_ejemplo_valido
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", json_schema_extra={'examples': EJEMPLO_RESERVA})
 
     antelacion_dias: int = Field(ge=0, le=365, description="Dias entre la reserva y la llegada")
     noches: int = Field(ge=1, le=30)
