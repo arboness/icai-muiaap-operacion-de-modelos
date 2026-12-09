@@ -8,11 +8,10 @@ from reservas.schemas import PrediccionSalida, ReservaEntrada
 
 # Todas las rutas de este router exigen la API key. /health esta en otro router
 # y sigue siendo publico.
-router = APIRouter(tags=["prediccion"], dependencies=[Depends(verificar_api_key)])
-
+router = APIRouter(tags=["prediccion"], dependencies=[Depends(verificar_api_key)], prefix="/predict")
 
 @router.post(
-    "/predict",
+    "",
     summary="Predecir riesgo de cancelacion",
     responses={
         401: {"description": "API key incorrecta o ausente"},

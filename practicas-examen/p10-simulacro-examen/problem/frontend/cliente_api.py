@@ -2,6 +2,7 @@
 
 Configuracion (entorno o .env): API_URL y API_KEY.
 """
+import json
 import os
 from dataclasses import dataclass, field
 
@@ -54,7 +55,14 @@ def traducir_errores(detalle: list[dict]) -> list[str]:
 def crear_cliente() -> httpx.Client:
     """Cliente con URL base, cabecera X-API-Key y timeout."""
     # TODO C4a
-    raise NotImplementedError("TODO C4a: crear_cliente")
+    
+    return httpx.Client(
+        base_url=API_URL,
+        headers={
+            'X-API-Key': API_KEY
+        },
+        timeout=TIMEOUT_SEGUNDOS
+    )
 
 
 def consultar(valores: dict, cliente: httpx.Client | None = None) -> Respuesta:
@@ -64,4 +72,61 @@ def consultar(valores: dict, cliente: httpx.Client | None = None) -> Respuesta:
     #     200 -> prediccion | 422 -> traducir_errores | 401 | 503 |
     #     API que no responde | cualquier otra cosa
     #   con los mensajes definidos arriba.
-    raise NotImplementedError("TODO C4b: consultar")
+    
+    if cliente is None:
+        cliente_propio = crear_cliente()
+        
+    try:
+        if cliente is None:
+            res = cliente_propio.post(url="/predict", json=valores)
+            cliente_propio.close()
+        else:
+            res = cliente.post(url="/predict", json=valores)
+        response_content = res.json()
+        
+        if res.status_code == 200:
+            try:
+                prediccion = PrediccionSalida(**response_content)
+            except ValidationError:
+                return Respuesta(
+                    ok=False,
+                    prediccion=None,
+                    errores=[MENSAJE_ERROR_INESPERADO]
+                )
+                
+            return Respuesta(
+                ok=True,
+                prediccion=prediccion
+            )
+        elif res.status_code == 422:
+            return Respuesta(
+                ok=False,
+                prediccion=None,
+                errores=traducir_errores(response_content['detail'])
+            )
+        elif res.status_code == 401:
+            return Respuesta(
+                ok=False,
+                prediccion=None,
+                errores=[MENSAJE_NO_AUTORIZADO]
+            )
+        elif res.status_code == 503:
+            return Respuesta(
+                ok=False,
+                prediccion=None,
+                errores=[MENSAJE_MODELO_NO_DISPONIBLE]
+            )
+    except httpx.RequestError:
+        return Respuesta(
+            ok=False,
+            prediccion=None,
+            errores=[MENSAJE_API_NO_DISPONIBLE]
+        )
+    
+    
+    return Respuesta(
+        ok=False,
+        prediccion=None,
+        errores=[MENSAJE_ERROR_INESPERADO]
+    )
+        

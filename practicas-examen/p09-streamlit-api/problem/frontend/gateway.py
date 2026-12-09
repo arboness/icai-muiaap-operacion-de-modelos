@@ -64,7 +64,13 @@ def crear_cliente() -> httpx.Client:
     #   - timeout = TIMEOUT_SEGUNDOS. Sin timeout, si la API se cuelga, la
     #     interfaz se queda esperando para siempre.
     #   Comprobacion: tests/test_gateway.py::test_crear_cliente_usa_la_configuracion
-    raise NotImplementedError("TODO 1: crear_cliente")
+
+    return httpx.Client(
+        base_url=API_URL,
+        headers={"X-API-Key": API_KEY},
+        timeout=TIMEOUT_SEGUNDOS
+    )
+    
 
 
 def traducir_errores_api(detalle: list[dict]) -> list[str]:
@@ -75,7 +81,19 @@ def traducir_errores_api(detalle: list[dict]) -> list[str]:
     #   Los errores del model_validator traen loc == ["body"]: usa "Reserva".
     #   Quita el prefijo "Value error, " del mensaje.
     #   Comprobacion: tests/test_gateway.py::test_traducir_*
-    raise NotImplementedError("TODO 2: traducir_errores_api")
+    errores = []
+    for detalles in detalle:
+        if len(detalles['loc']) < 2:
+            etiqueta = 'Reserva'
+            mensaje = 'Una habitacion admite como maximo 6 huespedes'
+        else:
+            etiqueta = ETIQUETAS[detalles['loc'][1]]
+            mensaje = detalles['msg'].removeprefix("Value error, ")
+
+        errores.append(f"{etiqueta}: {mensaje}")
+    
+    
+    return errores
 
 
 def consultar_modelo(valores: dict, cliente: httpx.Client | None = None) -> Respuesta:

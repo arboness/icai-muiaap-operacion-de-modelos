@@ -8,7 +8,6 @@ import joblib
 
 from envios.config import RUTA_MODELO
 from envios.data.features import VARIABLES
-
 CLAVES_PAYLOAD = {"modelo", "variables", "version"}
 
 
@@ -23,7 +22,7 @@ class ModeloCargado:
     modelo: Any
     version: str
 
-
+@lru_cache
 def cargar_modelo(ruta: Path = RUTA_MODELO) -> ModeloCargado:
     """Carga el payload una sola vez y comprueba que es compatible."""
     # TODO B3:
@@ -33,4 +32,21 @@ def cargar_modelo(ruta: Path = RUTA_MODELO) -> ModeloCargado:
     #   - si el payload no es un dict con CLAVES_PAYLOAD, o sus variables no son
     #     exactamente VARIABLES: ModeloIncompatible;
     #   - devuelve ModeloCargado(modelo=..., version=...).
-    raise NotImplementedError("TODO B3: cargar_modelo")
+    
+    if not ruta.exists():
+        raise FileNotFoundError("El modelo no existe. Para generarlo, ejecuta uv run entrenar en la terminal.")
+    
+    modelo = joblib.load(ruta)
+    if not isinstance(modelo, dict):
+        raise ModeloIncompatible("Se esperaba un diccionario.")
+    if not set(modelo.keys()) == CLAVES_PAYLOAD:
+        raise ModeloIncompatible(f"Se esperaban: {CLAVES_PAYLOAD}.")
+    if len(VARIABLES) != len(modelo['variables']):
+       raise ModeloIncompatible(f'El número de variables no es el correcto. Se esperaban: {len(VARIABLES)}. Se recibieron: {len(modelo['variables'])}.') 
+    
+    for i, var in enumerate(modelo['variables']):
+        if var != VARIABLES[i]:
+            raise ModeloIncompatible(f'No se esperaba la variable "{var}".')
+    
+    return ModeloCargado(modelo=modelo['modelo'], version=modelo['version'])   
+        
